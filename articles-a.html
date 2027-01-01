@@ -445,6 +445,7 @@ Slideshow.prototype.setup=function(){
   this.draw();this.revealTexts();
 };
 Slideshow.prototype.onScroll=function(e){
+  if(this.slides.length<2)return; /* one piece: keep it centred, no scroll-away */
   if(e.target.closest&&e.target.closest(".frame,.filters,.controls,.info"))return;
   var delta=gsap.utils.clamp(-100,100,e.deltaY);
   this.states.off+=delta*this.opts.speed;
@@ -461,7 +462,7 @@ Slideshow.prototype.onDown=function(e){
   this.states.flags.dragging=true;this.startY=getPos(e).y;ev("stormIsCalmingDown");
 };
 Slideshow.prototype.onMove=function(e){
-  if(!this.states.flags.dragging)return;
+  if(this.slides.length<2||!this.states.flags.dragging)return;
   ev("stormIsCalmingDown");this.hideTexts();
   this.dragY=(getPos(e).y-this.startY)*-3;
   this.states.target=this.states.off+this.dragY*this.opts.speed;
@@ -517,6 +518,12 @@ Slideshow.prototype.transformSlides=function(){
 };
 Slideshow.prototype.getTranslate=function(slide){
   var H=APP.Layout.H,D=APP.Layout.D;
+  /* Single slide (Men filter): slide.min===slide.max, so gsap wrap range is 0
+     and wrap() returns NaN, sending the tile to position.y=NaN (invisible).
+     Keep the one cloth centred instead. Multi-slide path unchanged. */
+  if(this.slides.length<2||slide.min===slide.max){
+    return{translate:0,isVisible:true};
+  }
   var translate=gsap.utils.wrap(slide.min,slide.max,this.states.currentRounded);
   var threshold=this.opts.threshold;
   var start=slide.top+translate,end=slide.bottom+translate;
@@ -538,7 +545,7 @@ Slideshow.prototype.getSizes=function(){
 };
 Slideshow.prototype.slideTo=function(slide){
   var state=this.states,self=this;
-  var target=state.currentRounded-slide.tile.position.y;
+  var target=this.slides.length<2?0:state.currentRounded-slide.tile.position.y;
   gsap.killTweensOf(state);
   gsap.to(state,{target:target,duration:!APP.Layout.isDesktop?0.2:0.4,ease:"strong.inout",
     onComplete:function(){
