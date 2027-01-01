@@ -259,16 +259,18 @@ var FRAG=[
 "vec2 rotateUV(vec2 uv,float r){float mid=0.5;return vec2(cos(r)*(uv.x-mid)+sin(r)*(uv.y-mid)+mid,cos(r)*(uv.y-mid)-sin(r)*(uv.x-mid)+mid);}",
 "void main(){vec2 uv=vUv;uv-=0.5;uv*=uScale;uv+=0.5;uv=cover(uMeshSize,uImageSize,uv);vec2 t=rotateUV(uv,-uAngle);vec4 img=texture2D(uTexture,t);gl_FragColor=vec4(img.rgb,uAlpha);}"
 ].join("\n");
-function CoverMaterial(meshSize){
-  THREE.ShaderMaterial.call(this,{vertexShader:VERT,fragmentShader:FRAG,transparent:true});
-  this.uniforms={uTime:{value:0},uAlpha:{value:1},uTexture:{value:null},
-    uMeshSize:{value:new THREE.Vector2(meshSize.width,meshSize.height)},
-    uImageSize:{value:new THREE.Vector2(1,1)},uScale:{value:1},uVelo:{value:0},
-    uAngle:{value:APP.Store.ANGLE}};
+function CoverMaterial(opts){
+  var meshSize=(opts&&opts.meshSize)||opts||{width:1,height:1};
+  THREE.ShaderMaterial.call(this,{vertexShader:VERT,fragmentShader:FRAG,transparent:true,
+    uniforms:{uTime:{value:0},uAlpha:{value:1},uTexture:{value:null},
+    uMeshSize:{value:new THREE.Vector2(meshSize.width||1,meshSize.height||1)},
+    uImageSize:{value:new THREE.Vector2(900,1395)},uScale:{value:1},uVelo:{value:0},
+    uAngle:{value:APP.Store.ANGLE}}});
 }
 CoverMaterial.prototype=Object.create(THREE.ShaderMaterial.prototype);CoverMaterial.prototype.constructor=CoverMaterial;
 
 var texLoader=new THREE.TextureLoader();
+texLoader.setCrossOrigin("anonymous");
 function Tile(){O.call(this);}
 Tile.prototype=Object.create(O.prototype);Tile.prototype.constructor=Tile;
 Tile.prototype.init=function(el,opts){
@@ -279,10 +281,20 @@ Tile.prototype.init=function(el,opts){
   this.mat=new CoverMaterial({meshSize:this.rect});
   this.img=this.el.querySelector("img");
   var self=this;
-  this.texture=texLoader.load(this.img.src,function(texture){
+  this.texture=texLoader.load(this.img.getAttribute("src"),function(texture){
+    texture.encoding=THREE.sRGBEncoding;
+    texture.needsUpdate=true;
     self.mat.uniforms.uTexture.value=texture;
-    self.mat.uniforms.uImageSize.value=[self.img.naturalWidth,self.img.naturalHeight];
+    self.mat.uniforms.uImageSize.value.set(
+      texture.image.naturalWidth||texture.image.width||900,
+      texture.image.naturalHeight||texture.image.height||1395);
+    self.mat.needsUpdate=true;
+  },undefined,function(){
+    /* Fallback: reveal the plain <img> if WebGL texture load fails */
+    document.body.classList.add("no-webgl");
   });
+  /* Bind texture object immediately so it uploads as soon as image arrives */
+  this.mat.uniforms.uTexture.value=this.texture;
   this.mesh=new THREE.Mesh(this.geo,this.mat);
   this.mesh.scale.set(width,height,1);
   this.mat.uniforms.uScale.value=Math.max(width,height)/Math.hypot(width,height);
