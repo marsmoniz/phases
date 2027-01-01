@@ -75,6 +75,12 @@ a:hover,a:focus{color:var(--color-link-hover);outline:none}
 .slide img{display:block;width:100%;height:100%;object-fit:cover;opacity:0;user-select:none;pointer-events:none;position:absolute;top:0;right:0;bottom:0;left:0}
 @media only screen and (max-width:767px){.slide{margin-bottom:75px}}
 body.no-webgl .slide img{opacity:1}
+/* Single-slide (Men) fallback: WebGL cloth renders blank beige with one slide,
+   so show the worn photo as a plain centred tilted cloth, same size/tilt. */
+.single-fallback{display:none}
+body.single-slide #stage{display:none}
+body.single-slide .slide img{opacity:0}
+body.single-slide .single-fallback{display:block;position:fixed;z-index:2;left:50%;top:50%;width:min(456px,72vw);max-height:74vh;aspect-ratio:900/1395;object-fit:cover;transform:translate(-50%,-50%) rotate(-30deg);pointer-events:none;user-select:none}
 /* _deco.scss (exact) */
 .deco{position:fixed;z-index:-1;transform:rotate(-30deg)}
 .deco:nth-child(1){top:15%;left:53%;width:30vmax;height:30vmax;background-color:var(--color-deco)}
@@ -215,6 +221,15 @@ function setInfo(i){
   thumbs.querySelectorAll(".thumb").forEach(function(t,j){t.classList.toggle("on",j===i);});
 }
 setInfo(0);
+/* Single visible piece (Men filter, Article 1 only): plain tilted worn image.
+   Counter stays 1/1 via setInfo; All/Women keep the WebGL cloth slideshow. */
+if(VISIBLE.length<2){
+  document.body.classList.add("single-slide");
+  var fb=document.createElement("img");
+  fb.className="single-fallback";fb.src=VISIBLE[0].img;fb.alt=VISIBLE[0].name+" worn";
+  fb.setAttribute("draggable","false");
+  document.querySelector(".content").appendChild(fb);
+}
 document.getElementById("prevBtn").addEventListener("click",function(){if(window.APP&&APP.Scene)APP.Scene.slideshow.step(-1);});
 document.getElementById("nextBtn").addEventListener("click",function(){if(window.APP&&APP.Scene)APP.Scene.slideshow.step(1);});
 document.addEventListener("keydown",function(e){
@@ -659,6 +674,8 @@ var APP=window.APP||{};
 function initApp(){
   window.APP=APP;
   APP.Store={ANGLE:Math.PI/6,isTransitioning:false};
+  /* One slide: skip WebGL entirely (blank beige cloth live); fallback img shows. */
+  if(VISIBLE.length<2)return;
   try{
     APP.Layout=new Layout();
     APP.Scene=new Scene();
