@@ -297,7 +297,7 @@ Tile.prototype.init=function(el,opts){
   this.mat.uniforms.uTexture.value=this.texture;
   this.mesh=new THREE.Mesh(this.geo,this.mat);
   this.mesh.scale.set(width,height,1);
-  this.mat.uniforms.uScale.value=Math.max(width,height)/Math.hypot(width,height);
+  this.mat.uniforms.uScale.value=Math.hypot(width,height)/Math.max(width,height); /* full person visible, not torso crop */
   this.geo.attributes.initPos=this.geo.attributes.position.clone();
   this.add(this.mesh);this.scene.add(this);
   document.addEventListener("rotateCam",this.onDistort.bind(this));
